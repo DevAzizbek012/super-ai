@@ -1,0 +1,886 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal AI - Aqlli Yordamchi</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- MathJax for nice math formulas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Marked for markdown to HTML conversion -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+
+<body>
+    <div class="main-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 id="ui-history-title">Tarix</h2>
+                <button class="new-chat-btn" id="new-chat-btn" title="Yangi suhbat">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+            <div id="history-list" class="history-list">
+                <!-- History items will be loaded here -->
+            </div>
+        </aside>
+
+        <div class="main-content">
+            <div class="top-controls">
+                <div class="left-controls">
+                    <button class="mobile-menu-btn" id="mobile-menu-btn" title="Menyu">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="lang-switcher">
+                        <button class="lang-btn active" data-lang="uz">O'zbek</button>
+                        <button class="lang-btn" data-lang="en">English</button>
+                        <button class="lang-btn" data-lang="ru">Русский</button>
+                    </div>
+
+                    <div class="theme-toggle">
+                        <button class="theme-btn" id="theme-btn" title="Mavzuni o'zgartirish">
+                            <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="auth-links">
+                    {% if user.is_authenticated %}
+                    <div class="user-badge">
+                        <div class="user-avatar">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </div>
+                        <span class="username">{{ user.username }}</span>
+                    </div>
+                    <a href="{% url 'math_ai:logout' %}" class="logout-icon-btn" title="Chiqish">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                    </a>
+                    {% else %}
+                    <a href="{% url 'math_ai:login' %}" class="auth-btn">Kirish</a>
+                    <a href="{% url 'math_ai:register' %}" class="auth-btn register">Ro'yxatdan o'tish</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="container">
+                <header>
+                    <h1 id="ui-title">Universal AI</h1>
+                    <p id="ui-subtitle">Bilim va ijod bo'yicha aqlli yordamchingiz</p>
+                </header>
+
+                <div class="category-switcher">
+                    <button class="category-btn active" data-category="math" id="cat-math">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        <span id="ui-cat-math">Matematika</span>
+                    </button>
+                    <button class="category-btn" data-category="english" id="cat-english">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                        <span id="ui-cat-english">English</span>
+                    </button>
+                    <button class="category-btn" data-category="coding" id="cat-coding">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="16 18 22 12 16 6"></polyline>
+                            <polyline points="8 6 2 12 8 18"></polyline>
+                        </svg>
+                        <span id="ui-cat-coding">Coding</span>
+                    </button>
+                    <button class="category-btn" data-category="art" id="cat-art">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="13.5" cy="6.5" r=".5"></circle>
+                            <circle cx="17.5" cy="10.5" r=".5"></circle>
+                            <circle cx="8.5" cy="7.5" r=".5"></circle>
+                            <circle cx="6.5" cy="12.5" r=".5"></circle>
+                            <path
+                                d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z">
+                            </path>
+                        </svg>
+                        <span id="ui-cat-art">San'at</span>
+                    </button>
+                    <button class="category-btn" data-category="chat" id="cat-chat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <span id="ui-cat-chat">Suhbat</span>
+                    </button>
+                    <button class="category-btn" data-category="pricing" id="cat-pricing">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                        <span id="ui-cat-pricing">Tariflar</span>
+                    </button>
+                </div>
+
+                <div class="input-card">
+                    <form id="solve-form">
+                        {% csrf_token %}
+                        <div class="textarea-wrapper">
+                            <textarea id="math-problem"
+                                placeholder="Matematik masalangizni yozing yoki rasm/ovoz yuboring..."></textarea>
+                            <div class="input-actions">
+                                <input type="file" id="image-input" accept="image/*" style="display: none;">
+                                <button type="button" class="action-btn" id="upload-btn" title="Rasm yuklash">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                </button>
+                                <button type="button" class="action-btn" id="record-btn" title="Ovozli xabar">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                        <line x1="12" y1="19" x2="12" y2="23"></line>
+                                        <line x1="8" y1="23" x2="16" y2="23"></line>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="image-preview" class="preview-area" style="display: none;">
+                            <img id="preview-img" src="" alt="Preview">
+                            <button type="button" id="remove-img">&times;</button>
+                        </div>
+
+                        <div id="audio-status" class="audio-status" style="display: none;">
+                            <span class="pulse"></span>
+                            <span id="recording-text">Ovoz yozilmoqda...</span>
+                            <button type="button" id="stop-record">&times;</button>
+                        </div>
+
+                        <button type="submit" id="solve-btn">
+                            <span id="ui-btn-text">Yechishni Boshlash</span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="loading" id="loader">
+                    <div class="dots">
+                        <div></div>
+                        <div></div>
+                        <div></div>
+                    </div>
+                    <p style="margin-top: 1rem; color: var(--text-muted);" id="ui-loader-text">AI o'ylamoqda...</p>
+                </div>
+
+                <!-- Pricing Section -->
+                <div id="pricing-section" style="display: none;">
+                    <div class="pricing-grid">
+                        <!-- Pro Low -->
+                        <div class="pricing-card">
+                            <div class="pricing-badge">Low</div>
+                            <h3>Pro (Low)</h3>
+                            <div class="prices">
+                                <p><strong>$2.5</strong> / oy</p>
+                                <p><strong>$8</strong> / yil</p>
+                            </div>
+                            <ul class="features">
+                                <li>Asosiy AI funksiyalar</li>
+                                <li>20 ta savol / kun</li>
+                                <li>O'rtacha tezlik</li>
+                            </ul>
+                            <button class="subscribe-btn" onclick="openPaymentModal('pro_low', 'Pro (Low)')">Obuna
+                                bo'lish</button>
+                        </div>
+                        <!-- Pro High -->
+                        <div class="pricing-card featured">
+                            <div class="pricing-badge">High</div>
+                            <h3>Pro (High)</h3>
+                            <div class="prices">
+                                <p><strong>$6</strong> / oy</p>
+                                <p><strong>$12</strong> / yil</p>
+                            </div>
+                            <ul class="features">
+                                <li>Hammasi (Low) +</li>
+                                <li>Cheksiz savollar</li>
+                                <li>Yuqori tezlik</li>
+                            </ul>
+                            <button class="subscribe-btn" onclick="openPaymentModal('pro_high', 'Pro (High)')">Obuna
+                                bo'lish</button>
+                        </div>
+                        <!-- Premium -->
+                        <div class="pricing-card">
+                            <div class="pricing-badge">Top</div>
+                            <h3>Premium</h3>
+                            <div class="prices">
+                                <p><strong>$15</strong> / oy</p>
+                                <p><strong>$20</strong> / yil</p>
+                            </div>
+                            <ul class="features">
+                                <li>Eng kuchli AI model</li>
+                                <li>Multimodal (Rasm+Ovoz)</li>
+                                <li>24/7 Support</li>
+                            </ul>
+                            <button class="subscribe-btn" onclick="openPaymentModal('premium', 'Premium')">Obuna
+                                bo'lish</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Modal -->
+                <div id="payment-modal" class="modal">
+                    <div class="modal-content">
+                        <span class="close-modal" onclick="closePaymentModal()">&times;</span>
+                        <h2 id="modal-plan-title">Obuna bo'lish</h2>
+                        <form id="payment-form">
+                            <div class="form-group">
+                                <label>Karta egasining ism-sharifi</label>
+                                <input type="text" id="card-name" placeholder="Ism Familiya Sharif" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Visa Karta raqami</label>
+                                <input type="text" id="card-number" placeholder="4000 0000 0000 0000" maxlength="19"
+                                    required>
+                            </div>
+                            <div class="form-group">
+                                <label>Obuna muddati</label>
+                                <select id="sub-duration">
+                                    <option value="1month">1 Oylik</option>
+                                    <option value="1year">1 Yillik</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="pay-btn">To'lovni tasdiqlash</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="result-card">
+                    <div class="result-header">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        <span id="ui-result-label">Yechim:</span>
+                    </div>
+                    <div class="result-content" id="solution-result"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Helper to escape HTML and prevent rendering in code blocks
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, function (m) { return map[m]; });
+        }
+
+        // Marked renderer customization for copy button
+        const renderer = new marked.Renderer();
+
+        renderer.code = function (codeOrToken, language) {
+            let code = codeOrToken;
+            let lang = language;
+
+            if (typeof codeOrToken === 'object') {
+                code = codeOrToken.text;
+                lang = codeOrToken.lang;
+            }
+
+            // Escaping is CRITICAL to show code as text, not render it
+            const escapedCode = escapeHtml(code);
+
+            const id = 'code-' + Math.random().toString(36).substr(2, 9);
+            return `
+                <div class="code-wrapper">
+                    <button class="copy-code-btn" onclick="copyToClipboard('${id}', this)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <span>Copy</span>
+                    </button>
+                    <pre><code id="${id}" class="language-${lang || ''}">${escapedCode}</code></pre>
+                </div>
+            `;
+        };
+        marked.setOptions({ renderer: renderer });
+
+        window.copyToClipboard = async function (elementId, btn) {
+            const code = document.getElementById(elementId).innerText;
+            try {
+                await navigator.clipboard.writeText(code);
+                const span = btn.querySelector('span');
+                const originalText = span.innerText;
+                span.innerText = "Copied!";
+                btn.style.background = "#22c55e";
+                btn.style.borderColor = "#22c55e";
+                btn.style.color = "white";
+
+                setTimeout(() => {
+                    span.innerText = originalText;
+                    btn.style.background = "";
+                    btn.style.borderColor = "";
+                    btn.style.color = "";
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+        };
+
+        const translations = {
+            uz: {
+                title: "Universal AI",
+                subtitle: "Bilim va ijod bo'yicha aqlli yordamchingiz",
+                math_subtitle: "Matematik masalalarni qadamma-qadam yechib beruvchi aqlli tizim",
+                english_subtitle: "Ingliz tilini o'rganish va matnlar bilan ishlashda yordamchi",
+                coding_subtitle: "Kod yozish, debugging va algoritmlar bo'yicha mutaxassis",
+                art_subtitle: "San'at, dizayn va ijodiy g'oyalar bo'yicha maslahatchi",
+                chat_subtitle: "Erkin mavzularda suhbatlashish va savollarga javob topish",
+                placeholder: "Savolingizni yoki masalangizni yozing...",
+                math_placeholder: "Matematik masalangizni yozing... (Masalan: x^2 + 5x + 6 = 0)",
+                english_placeholder: "Inglizcha matn kiriting yoki savol bering...",
+                coding_placeholder: "Dasturlash bo'yicha savol bering yoki kod qismini yuboring...",
+                art_placeholder: "San'at asarlari, uslublar yoki g'oyalar haqida so'rang...",
+                chat_placeholder: "Istagan mavzuda suhbatni boshlang...",
+                btn: "So'rovni yuborish",
+                math_btn: "Yechishni Boshlash",
+                loader: "AI o'ylamoqda...",
+                result: "Javob:",
+                math_result: "Yechim:",
+                emptyAlert: "Iltimos, ma'lumot kiriting, rasm yuklang yoki ovoz yozing!",
+                error: "Server bilan bog'lanishda xatolik!",
+                cat_math: "Matematika",
+                cat_english: "English",
+                cat_coding: "Coding",
+                cat_art: "San'at",
+                cat_chat: "Suhbat",
+                history: "Tarix",
+                history_empty: "Tarix bo'sh",
+                new_chat_title: "Yangi suhbat"
+            },
+            en: {
+                title: "Universal AI",
+                subtitle: "Your smart assistant for knowledge and creativity",
+                math_subtitle: "Smart system that solves math problems step-by-step",
+                english_subtitle: "Assistant for learning English and working with texts",
+                coding_subtitle: "Expert in coding, debugging, and algorithms",
+                art_subtitle: "Consultant on art, design, and creative ideas",
+                chat_subtitle: "Chat on any topic and find answers to your questions",
+                placeholder: "Type your question or problem here...",
+                math_placeholder: "Type your math problem here... (Example: x^2 + 5x + 6 = 0)",
+                english_placeholder: "Enter English text or ask a question...",
+                coding_placeholder: "Ask a programming question or send a code snippet...",
+                art_placeholder: "Ask about artworks, styles, or creative ideas...",
+                chat_placeholder: "Start a conversation on any topic...",
+                btn: "Send Request",
+                math_btn: "Start Solving",
+                loader: "AI is thinking...",
+                result: "Answer:",
+                math_result: "Solution:",
+                emptyAlert: "Please enter data, upload an image or record voice!",
+                error: "Error connecting to server!",
+                cat_math: "Math",
+                cat_english: "English",
+                cat_coding: "Coding",
+                cat_art: "Art",
+                cat_chat: "Chat",
+                history: "History",
+                history_empty: "History is empty",
+                new_chat_title: "New chat"
+            },
+            ru: {
+                title: "Universal AI",
+                subtitle: "Ваш умный помощник в знаниях и творчестве",
+                math_subtitle: "Умная система, которая решает задачи пошагово",
+                english_subtitle: "Помощник в изучении английского и работе с текстами",
+                coding_subtitle: "Эксперт по написанию кода, отладке и алгоритмам",
+                art_subtitle: "Консультант по искусству, дизайну и творческим идеям",
+                chat_subtitle: "Общайтесь на любые темы и находите ответы на вопросы",
+                placeholder: "Введите ваш вопрос или задачу...",
+                math_placeholder: "Введите задачу здесь... (Например: x^2 + 5x + 6 = 0)",
+                english_placeholder: "Введите английский текст или задайте вопрос...",
+                coding_placeholder: "Задайте вопрос по программированию или отправьте код...",
+                art_placeholder: "Спросите о произведениях искусства, стилях или идеях...",
+                chat_placeholder: "Начните беседу на любую тему...",
+                btn: "Отправить запрос",
+                math_btn: "Начать решение",
+                loader: "AI думает...",
+                result: "Ответ:",
+                math_result: "Решение:",
+                emptyAlert: "Пожалуйста, введите данные, загрузите изображение или запишите голос!",
+                error: "Ошибка соединения с сервером!",
+                cat_math: "Математика",
+                cat_english: "English",
+                cat_coding: "Кодинг",
+                cat_art: "Искусство",
+                cat_chat: "Чат",
+                history: "История",
+                history_empty: "История пуста",
+                new_chat_title: "Новый чат"
+            }
+        };
+
+        let currentLang = 'uz';
+        let currentCategory = 'math';
+
+        // ... existing theme management code (unchanged) ...
+        // (Assuming it stays, if I were using multi_replace I'd be more precise)
+        // For simplicity in replace_file_content I will bridge the logic.
+
+        // Initialize UI with Category logic
+        function updateUI() {
+            const t = translations[currentLang];
+            document.getElementById('ui-title').innerText = t.title;
+
+            if (currentCategory === 'math') {
+                document.getElementById('ui-subtitle').innerText = t.math_subtitle;
+                document.getElementById('math-problem').placeholder = t.math_placeholder;
+                document.getElementById('ui-btn-text').innerText = t.math_btn;
+                document.getElementById('ui-result-label').innerText = t.math_result;
+            } else if (currentCategory === 'english') {
+                document.getElementById('ui-subtitle').innerText = t.english_subtitle;
+                document.getElementById('math-problem').placeholder = t.english_placeholder;
+                document.getElementById('ui-btn-text').innerText = t.btn;
+                document.getElementById('ui-result-label').innerText = t.result;
+            } else if (currentCategory === 'coding') {
+                document.getElementById('ui-subtitle').innerText = t.coding_subtitle;
+                document.getElementById('math-problem').placeholder = t.coding_placeholder;
+                document.getElementById('ui-btn-text').innerText = t.btn;
+                document.getElementById('ui-result-label').innerText = t.result;
+            } else if (currentCategory === 'art') {
+                document.getElementById('ui-subtitle').innerText = t.art_subtitle;
+                document.getElementById('math-problem').placeholder = t.art_placeholder;
+                document.getElementById('ui-btn-text').innerText = t.btn;
+                document.getElementById('ui-result-label').innerText = t.result;
+            } else if (currentCategory === 'chat') {
+                document.getElementById('ui-subtitle').innerText = t.chat_subtitle;
+                document.getElementById('math-problem').placeholder = t.chat_placeholder;
+                document.getElementById('ui-btn-text').innerText = t.btn;
+                document.getElementById('ui-result-label').innerText = t.result;
+            }
+
+            document.getElementById('ui-cat-math').innerText = t.cat_math;
+            document.getElementById('ui-cat-english').innerText = t.cat_english;
+            document.getElementById('ui-cat-coding').innerText = t.cat_coding;
+
+            const catArtElem = document.getElementById('ui-cat-art');
+            if (catArtElem) catArtElem.innerText = t.cat_art;
+
+            const catChatElem = document.getElementById('ui-cat-chat');
+            if (catChatElem) catChatElem.innerText = t.cat_chat;
+
+            document.getElementById('ui-loader-text').innerText = t.loader;
+            document.getElementById('ui-history-title').innerText = t.history;
+            document.getElementById('new-chat-btn').title = t.new_chat_title;
+
+            // Handle Pricing visibility
+            const inputCard = document.querySelector('.input-card');
+            const resultCard = document.getElementById('result-card');
+            const pricingSection = document.getElementById('pricing-section');
+
+            if (currentCategory === 'pricing') {
+                inputCard.style.display = 'none';
+                resultCard.style.display = 'none';
+                pricingSection.style.display = 'block';
+            } else {
+                inputCard.style.display = 'block';
+                pricingSection.style.display = 'none';
+            }
+        }
+
+        // Modal Functions
+        let selectedPlanId = null;
+        window.openPaymentModal = function (planId, planName) {
+            selectedPlanId = planId;
+            document.getElementById('modal-plan-title').innerText = `Obuna bo'lish: ${planName}`;
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+
+        window.closePaymentModal = function () {
+            document.getElementById('payment-modal').style.display = 'none';
+        }
+
+        document.getElementById('payment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "To'lanmoqda...";
+            btn.disabled = true;
+
+            const data = {
+                plan_type: selectedPlanId,
+                duration: document.getElementById('sub-duration').value,
+                card_name: document.getElementById('card-name').value,
+                card_number: document.getElementById('card-number').value
+            };
+
+            try {
+                const response = await fetch('{% url "math_ai:subscribe" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    alert(result.message);
+                    closePaymentModal();
+                } else {
+                    alert("Xatolik: " + result.message);
+                }
+            } catch (error) {
+                alert("Server bilan bog'lanishda xatolik!");
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        });
+
+        // Category switching logic
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.category;
+                updateUI();
+                loadHistory();
+            });
+        });
+
+        // Initialize UI
+        updateUI();
+
+        // Multimodal handling
+        const uploadBtn = document.getElementById('upload-btn');
+        const imageInput = document.getElementById('image-input');
+        const imagePreview = document.getElementById('image-preview');
+        const previewImg = document.getElementById('preview-img');
+        const removeImg = document.getElementById('remove-img');
+
+        const recordBtn = document.getElementById('record-btn');
+        const audioStatus = document.getElementById('audio-status');
+        const stopRecord = document.getElementById('stop-record');
+
+        let selectedImage = null;
+        let audioBlob = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        // Image Handling
+        uploadBtn.addEventListener('click', () => imageInput.click());
+
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                selectedImage = file;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImg.src = e.target.result;
+                    imagePreview.style.display = 'inline-block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        removeImg.addEventListener('click', () => {
+            selectedImage = null;
+            imageInput.value = '';
+            imagePreview.style.display = 'none';
+        });
+
+        // Voice Handling
+        recordBtn.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) audioChunks.push(e.data);
+                };
+
+                mediaRecorder.onstop = () => {
+                    audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    audioStatus.innerHTML = `
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path></svg>
+                            <span style="color: #22c55e;">Ovoz yozildi</span>
+                             <button type="button" id="clear-audio" style="margin-left: auto; background: none; border: none; color: #ef4444; cursor: pointer;">&times;</button>
+                        </div>
+                    `;
+                    document.getElementById('clear-audio').addEventListener('click', () => {
+                        audioBlob = null;
+                        audioStatus.style.display = 'none';
+                    });
+                    recordBtn.classList.remove('recording');
+                };
+
+                mediaRecorder.start();
+                audioStatus.style.display = 'flex';
+                document.getElementById('recording-text').innerText = "Ovoz yozilmoqda...";
+                recordBtn.classList.add('recording');
+            } catch (err) {
+                alert("Mikrofonga ruxsat berilmadi!");
+            }
+        });
+
+        stopRecord.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+            }
+        });
+
+        // Theme management
+        const themeBtn = document.getElementById('theme-btn');
+        const themeIcon = document.getElementById('theme-icon');
+        let currentTheme = localStorage.getItem('theme') || 'dark';
+
+        function setTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            localStorage.setItem('theme', theme);
+            currentTheme = theme;
+
+            if (theme === 'light') {
+                themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+            } else {
+                themeIcon.innerHTML = `
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                `;
+            }
+        }
+
+        setTheme(currentTheme);
+        themeBtn.addEventListener('click', () => setTheme(currentTheme === 'dark' ? 'light' : 'dark'));
+
+        // Language toggle logic
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLang = btn.dataset.lang;
+                updateUI();
+                loadHistory();
+            });
+        });
+
+        // History Management
+        const historyList = document.getElementById('history-list');
+
+        async function loadHistory() {
+            try {
+                const response = await fetch(`{% url "math_ai:history" %}?category=${currentCategory}`);
+                const data = await response.json();
+                renderHistory(data.history);
+            } catch (error) {
+                console.error('History load error:', error);
+            }
+        }
+
+        function renderHistory(history) {
+            if (!historyList) return;
+            historyList.innerHTML = '';
+            if (history.length === 0) {
+                const emptyMsg = translations[currentLang].history_empty;
+                historyList.innerHTML = `<div class="history-empty">${emptyMsg}</div>`;
+                return;
+            }
+
+            history.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                        <div class="history-item-text" onclick="showHistoryItem(${item.id})">${item.problem_text.substring(0, 40)}${item.problem_text.length > 40 ? '...' : ''}</div>
+                        <button class="delete-history-btn" onclick="deleteHistoryItem(${item.id}, event)">&times;</button>
+                    `;
+                div.dataset.id = item.id;
+                div.dataset.problem = item.problem_text;
+                div.dataset.solution = item.solution_text;
+                historyList.appendChild(div);
+            });
+        }
+
+        window.showHistoryItem = function (id) {
+            const item = Array.from(document.querySelectorAll('.history-item')).find(el => el.dataset.id == id);
+            if (item) {
+                const problem = item.dataset.problem;
+                const solution = item.dataset.solution;
+
+                document.getElementById('math-problem').value = problem;
+                document.getElementById('result-card').style.display = 'block';
+                document.getElementById('solution-result').innerHTML = marked.parse(solution);
+
+                if (window.MathJax) {
+                    MathJax.typesetPromise([document.getElementById('solution-result')]);
+                }
+
+                document.getElementById('result-card').scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+
+        window.deleteHistoryItem = async function (id, event) {
+            event.stopPropagation();
+            if (!confirm("O'chirilsinmi?")) return;
+
+            try {
+                const response = await fetch(`{% url "math_ai:history" %}delete/${id}/`, {
+                    headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value }
+                });
+                if (response.ok) {
+                    loadHistory();
+                }
+            } catch (error) {
+                console.error('Delete error:', error);
+            }
+        };
+
+        document.getElementById('new-chat-btn').addEventListener('click', () => {
+            document.getElementById('math-problem').value = '';
+            document.getElementById('result-card').style.display = 'none';
+            const preview = document.getElementById('image-preview');
+            if (preview) preview.style.display = 'none';
+
+            // Also reset state variables if they exist
+            if (typeof selectedImage !== 'undefined') selectedImage = null;
+            if (typeof audioBlob !== 'undefined') audioBlob = null;
+            const audioStatus = document.getElementById('audio-status');
+            if (audioStatus) audioStatus.style.display = 'none';
+        });
+
+        // Initialize UI and History
+        updateUI();
+        loadHistory();
+
+        // Form Submit
+        document.getElementById('solve-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const problem = document.getElementById('math-problem').value;
+            const solveBtn = document.getElementById('solve-btn');
+            const loader = document.getElementById('loader');
+            const resultCard = document.getElementById('result-card');
+            const solutionResult = document.getElementById('solution-result');
+            const originalBtnContent = solveBtn.innerHTML;
+
+            if (!problem.trim() && !selectedImage && !audioBlob) {
+                alert(translations[currentLang].emptyAlert);
+                return;
+            }
+
+            solveBtn.disabled = true;
+            solveBtn.innerHTML = translations[currentLang].loader;
+            loader.style.display = 'block';
+            resultCard.style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('problem', problem);
+            formData.append('lang', currentLang);
+            formData.append('category', currentCategory);
+            if (selectedImage) formData.append('image', selectedImage);
+            if (audioBlob) formData.append('audio', audioBlob, 'voice.wav');
+
+            try {
+                const response = await fetch('{% url "math_ai:solve" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.solution) {
+                    resultCard.style.display = 'block';
+                    solutionResult.innerHTML = marked.parse(data.solution);
+
+                    if (window.MathJax) {
+                        MathJax.typesetPromise([solutionResult]);
+                    }
+
+                    resultCard.scrollIntoView({ behavior: 'smooth' });
+                    loadHistory(); // Refresh history
+                } else {
+                    alert(data.error || translations[currentLang].error);
+                }
+            } catch (error) {
+                console.error('Solve error:', error);
+                alert(translations[currentLang].error);
+            } finally {
+                solveBtn.disabled = false;
+                solveBtn.innerHTML = originalBtnContent;
+                loader.style.display = 'none';
+
+                // Clear state
+                if (selectedImage) removeImg.click();
+                audioBlob = null;
+                audioStatus.style.display = 'none';
+                recordBtn.classList.remove('recording');
+            }
+        });
+    </script>
+</body>
+
+</html>
